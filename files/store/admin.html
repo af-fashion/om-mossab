@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>لوحة التحكم</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#0f172a;--mu:#64748b;--ac:#111827;--acx:#fff;--bd:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b0d12;--card:#151922;--tx:#f3f4f6;--mu:#9aa3b2;--ac:#f3f4f6;--acx:#111827;--bd:#232937}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:600}
+button.p,button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}button.d{color:#c0392b}
+input,select,textarea{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 13px;margin:4px 0 10px}
+label{font-size:.85rem;color:var(--mu)}.mu{color:var(--mu);font-size:.9rem}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:8px 12px;margin-bottom:8px}
+.tabs,.opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--mu);vertical-align:middle;margin-inline-end:6px}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:30}
+.md{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:24px;padding:20px}
+.warn{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 14px;margin-bottom:14px}
+#toast{position:fixed;bottom:20px;inset-inline:0;text-align:center;z-index:40;pointer-events:none}
+#toast span{background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script src="data.js"></script>
+<script>
+const D=window.STORE;let tab='products',dirty=false,tS=[],tC=[],tImg='';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n||0).toLocaleString('en-US')+' '+esc(D.store.currency);
+const mark=()=>{dirty=true;const b=$('#pub');if(b)b.textContent='تنزيل data.js المحدث •'};
+function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.innerHTML=`<span>${esc(t)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>e.innerHTML='',2800)}
+function shrink(f,max,type){return new Promise(r=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL(type,.8))};i.src=URL.createObjectURL(f)})}
+function render(){
+  const t=(k,l)=>`<button class="${tab===k?'on':''}" onclick="tab='${k}';render()">${l}</button>`;
+  let h=`<h2>لوحة تحكم ${esc(D.store.name)}</h2><div class="warn mu">هذه الصفحة للمالك فقط: لا ترفعها على الاستضافة. بعد التعديل نزّل data.js المحدث واستبدل به القديم، ثم ارفع data.js (وليس هذه الصفحة) للاستضافة.</div><div class="tabs">${t('products','المنتجات')}${t('cats','الأقسام')}${t('orders','الطلبات')}${t('set','الإعدادات')}</div>`;
+  if(tab==='products')h+=`<button class="p" onclick="editP()" style="margin-bottom:12px">+ إضافة منتج</button>`+(D.products.map(p=>`<div class="row"><span><b>${esc(p.name)}</b> <span class="mu">${esc(p.cat)} · ${money(p.price)}</span></span><span><button onclick="editP('${p.id}')">تعديل</button> <button class="d" onclick="delP('${p.id}')">حذف</button></span></div>`).join('')||'<p class="mu">لا توجد منتجات.</p>');
+  else if(tab==='orders')h+=ordersView();
+  else if(tab==='cats')h+=`<div style="display:flex;gap:8px"><input id="nc" placeholder="اسم القسم الجديد" style="margin:0"><button class="p" onclick="addC()">إضافة</button></div><div style="margin-top:12px">${D.cats.map((c,i)=>`<div class="row"><span>${esc(c)}</span><button class="d" onclick="delC(${i})">حذف</button></div>`).join('')}</div>`;
+  else{const f=(l,k,x='')=>`<label>${l}</label><input ${x} value="${esc(D.store[k])}" onchange="D.store['${k}']=this.value.trim();mark()">`;
+    h+=f('اسم المتجر','name')+f('رقم التواصل الذي يظهر للزبائن (اختياري)','whatsapp','dir="ltr" style="text-align:right"')+f('رابط استقبال الطلبات (من Google Apps Script)','ordersUrl','dir="ltr" style="text-align:right"')+f('العملة','currency')+f('جملة ترحيبية قصيرة','tagline')+f('العنوان / المدينة','address')+f('رابط صفحة الفيسبوك','facebook','dir="ltr" style="text-align:right"')+`<label>عن المتجر / المشروع</label><textarea rows="4" onchange="D.store.about=this.value;mark()">${esc(D.store.about)}</textarea><label>شعار المتجر</label><input type="file" accept="image/*" onchange="upLogo(this)"><div class="mu" id="lg">${D.store.logo?'الشعار الحالي محفوظ':'لا يوجد شعار'}</div>`}
+  h+=`<div class="bar"><button class="p" style="flex:1" id="pub" onclick="exp()">${dirty?'تنزيل data.js المحدث •':'تنزيل data.js'}</button></div><p class="mu">للمعاينة افتح index.html من نفس المجلد في المتصفح بعد حفظ data.js الجديد مكان القديم.</p>`;
+  $('#app').innerHTML=h;
+}
+async function upLogo(el){const f=el.files[0];if(!f)return;D.store.logo=await shrink(f,300,'image/png');mark();$('#lg').textContent='تم رفع الشعار ✓'}
+function addC(){const v=$('#nc').value.trim();if(v&&!D.cats.includes(v)){D.cats.push(v);mark();render()}}
+function delC(i){D.cats.splice(i,1);mark();render()}
+function delP(id){D.products=D.products.filter(p=>p.id!==id);mark();render()}
+const tg=(a,v)=>{const i=a.indexOf(v);i<0?a.push(v):a.splice(i,1)};
+function drawOpts(){
+  $('#fsz').innerHTML=D.sizes.map((s,i)=>`<button type="button" class="${tS.includes(s)?'on':''}" onclick="tg(tS,D.sizes[${i}]);drawOpts()">${esc(s)}</button>`).join('');
+  $('#fco').innerHTML=D.colors.map((c,i)=>`<button type="button" class="${tC.includes(c.n)?'on':''}" onclick="tg(tC,D.colors[${i}].n);drawOpts()"><span class="sw" style="background:${esc(c.h)}"></span>${esc(c.n)}</button>`).join('');
+}
+function newS(){const v=$('#ns').value.trim();if(!v)return;if(!D.sizes.includes(v))D.sizes.push(v);if(!tS.includes(v))tS.push(v);$('#ns').value='';mark();drawOpts()}
+function newC(){const v=$('#ncn').value.trim();if(!v)return;if(!D.colors.some(c=>c.n===v))D.colors.push({n:v,h:$('#nch').value});if(!tC.includes(v))tC.push(v);$('#ncn').value='';mark();drawOpts()}
+function editP(id){
+  const p=D.products.find(x=>x.id===id)||{name:'',cat:D.cats[0]||'',price:'',desc:'',img:'',sizes:[],colors:[]};tImg=p.img;tS=[...p.sizes];tC=[...p.colors];
+  const m=document.createElement('div');m.id='modal';
+  m.innerHTML=`<div class="ov"><div class="md"><h2 style="margin-top:0">${id?'تعديل منتج':'منتج جديد'}</h2><label>الاسم</label><input id="fn" value="${esc(p.name)}"><label>القسم</label><select id="fc">${D.cats.map(c=>`<option${c===p.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><label>السعر</label><input id="fp" type="number" min="0" value="${esc(p.price)}"><label>الوصف</label><textarea id="fd" rows="2">${esc(p.desc)}</textarea><label>المقاسات المتوفرة (اضغط للاختيار)</label><div class="opts" id="fsz"></div><div style="display:flex;gap:6px;margin-bottom:10px"><input id="ns" placeholder="مقاس آخر" style="margin:0"><button type="button" onclick="newS()">إضافة</button></div><label>الألوان المتوفرة (اضغط للاختيار)</label><div class="opts" id="fco"></div><div style="display:flex;gap:6px;margin-bottom:10px"><input id="ncn" placeholder="لون آخر" style="margin:0"><input id="nch" type="color" value="#888888" style="width:54px;padding:2px;margin:0"><button type="button" onclick="newC()">إضافة</button></div><label>صورة المنتج</label><input id="ff" type="file" accept="image/*"><div class="mu" id="fi">${p.img?'الصورة الحالية محفوظة':''}</div><div class="bar"><button class="p" style="flex:1" id="fok">حفظ</button><button id="fx">إلغاء</button></div></div></div>`;
+  document.body.appendChild(m);drawOpts();
+  $('#fx').onclick=()=>m.remove();
+  $('#ff').onchange=async e=>{const f=e.target.files[0];if(f){tImg=await shrink(f,700,'image/jpeg');$('#fi').textContent='تم تجهيز الصورة ✓'}};
+  $('#fok').onclick=()=>{const n=$('#fn').value.trim();if(!n)return toast('اكتب اسم المنتج');
+    const o={id:id||'p'+Date.now(),name:n,cat:$('#fc').value,price:Number($('#fp').value)||0,desc:$('#fd').value.trim(),img:tImg,sizes:D.sizes.filter(s=>tS.includes(s)),colors:D.colors.map(c=>c.n).filter(n=>tC.includes(n))};
+    const i=D.products.findIndex(x=>x.id===o.id);i>=0?D.products[i]=o:D.products.push(o);mark();m.remove();render()};
+}
+let orders=null,oerr='';
+const okey=()=>localStorage.getItem('okey')||'';
+function ordersView(){
+  if(!D.store.ordersUrl)return '<div class="warn">فعّل استقبال الطلبات أولا: الخطوات مكتوبة أعلى ملف orders-script.gs، ثم ألصق الرابط في «الإعدادات».</div>';
+  const k=`<label>كلمة سر الطلبات (نفس KEY في السكربت، تبقى على جهازك فقط)</label><input id="ok" type="password" value="${esc(okey())}" onchange="localStorage.setItem('okey',this.value.trim())"><button class="p" onclick="loadO()" style="margin-bottom:12px">تحديث الطلبات</button>`;
+  if(oerr)return k+`<div class="warn">${esc(oerr)}</div>`;
+  if(!orders)return k+'<p class="mu">اضغط «تحديث الطلبات».</p>';
+  return k+(orders.map(o=>`<div class="row" style="align-items:flex-start;${o.status==='جديد'?'border-color:var(--ac)':''}"><div><b>${esc(o.product)}</b> <span class="mu">× ${esc(o.qty)} · ${money(o.total)}</span><br><span class="mu">${esc(o.size)} ${esc(o.color)}</span><br>👤 ${esc(o.name)} · <a href="tel:${esc(o.phone)}" dir="ltr">${esc(o.phone)}</a><br>📍 ${esc(o.location).replace(/\n/g,'<br>').replace(/(https:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener">الخريطة</a>')}<br><span class="mu">${new Date(o.date).toLocaleString('ar')} · ${esc(o.status)}</span></div>${o.status==='جديد'?`<button onclick="doneO('${esc(o.id)}')">تم التواصل</button>`:''}</div>`).join('')||'<p class="mu">لا توجد طلبات بعد.</p>');
+}
+async function loadO(){oerr='';orders=null;try{const r=await fetch(D.store.ordersUrl+'?key='+encodeURIComponent(okey()));const j=await r.json();if(!j.ok)oerr='كلمة السر غير صحيحة';else orders=j.orders}catch(e){oerr='تعذر جلب الطلبات. تأكد من الرابط وأن الوصول مضبوط على Anyone.'}render()}
+async function doneO(id){await fetch(D.store.ordersUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'done',key:okey(),id})});const o=orders.find(x=>String(x.id)===String(id));if(o)o.status='تم التواصل';render()}
+function exp(){
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.STORE='+JSON.stringify(D)+';'],{type:'text/javascript'}));a.download='data.js';document.body.appendChild(a);a.click();a.remove();dirty=false;toast('تم تنزيل data.js');
+}
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>المتجر</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f5f6f8;--card:#fff;--tx:#0f172a;--mu:#64748b;--ac:#111827;--acx:#fff;--bd:#e5e7eb}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b0d12;--card:#151922;--tx:#f3f4f6;--mu:#9aa3b2;--ac:#f3f4f6;--acx:#111827;--bd:#232937}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:Cairo,Tahoma,sans-serif;line-height:1.6}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:12px 18px;border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 85%,transparent)}
+h1{font-size:1.25rem;margin:0;font-weight:800}
+main{max-width:1150px;margin:0 auto;padding:16px}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--bd);background:var(--card);border-radius:999px;padding:8px 16px;font-weight:600}
+button.p{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+input,textarea{width:100%;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 13px;margin:4px 0 10px}
+label{font-size:.85rem;color:var(--mu)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.pc{background:var(--card);border:1px solid var(--bd);border-radius:20px;overflow:hidden;cursor:pointer;transition:transform .2s,box-shadow .2s}
+.pc:hover{transform:translateY(-4px);box-shadow:0 16px 32px -14px rgba(0,0,0,.3)}
+.im{aspect-ratio:4/5;background:var(--bd);display:flex;align-items:center;justify-content:center;font-size:2.4rem}
+.im img{width:100%;height:100%;object-fit:cover}
+.t{padding:12px 14px}.t b{display:block}.pr{font-weight:800}
+.mu{color:var(--mu);font-size:.9rem}
+.lay{display:flex;gap:16px;align-items:flex-start}.cnt{flex:1;min-width:0}
+.side{width:230px;flex:none;position:sticky;top:84px;background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:12px}
+.side button.m{display:block;width:100%;text-align:start;border:0;background:none;padding:9px 12px;border-radius:12px}
+.side button.m.on{background:var(--ac);color:var(--acx)}.side button.m.on .mu{color:inherit}
+.sub{padding-inline-start:14px}.sub button.m{font-size:.85rem;color:var(--mu)}
+.fbk{background:#1877f2;color:#fff;text-decoration:none;border-radius:999px;padding:8px 16px;font-weight:600;font-size:.9rem}
+.hero{text-align:center;padding:56px 16px;background:radial-gradient(120% 140% at 50% 0%,color-mix(in srgb,var(--ac) 14%,var(--card)),var(--card));border:1px solid var(--bd);border-radius:28px}
+.ab{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:8px 22px 14px;margin-top:24px}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center;z-index:30}
+.md{background:var(--bg);width:100%;max-width:520px;max-height:92vh;overflow:auto;border-radius:28px 28px 0 0;padding:20px}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}.opts button.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.sw{display:inline-block;width:14px;height:14px;border-radius:50%;border:1px solid var(--mu);vertical-align:middle;margin-inline-end:6px}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0;display:flex;gap:8px}
+#mb{display:none}
+#toast{position:fixed;bottom:20px;inset-inline:0;text-align:center;z-index:40;pointer-events:none}
+#toast span{background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px}
+@media(min-width:600px){.ov{align-items:center}.md{border-radius:28px}}
+@media(max-width:700px){.lay{display:block}.side{position:fixed;top:0;bottom:0;right:0;width:78%;max-width:300px;z-index:20;border-radius:0;overflow:auto;transform:translateX(105%);transition:transform .2s}.side.open{transform:none}#mb{display:inline-block}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script src="data.js"></script>
+<script>
+const D=window.STORE;document.title=D.store.name;let cat=null,sel={};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n||0).toLocaleString('en-US')+' '+esc(D.store.currency);
+const img=p=>p.img?`<img src="${esc(p.img)}" alt="${esc(p.name)}">`:'👕';
+const logo=n=>D.store.logo?`<img src="${esc(D.store.logo)}" alt="" style="display:block;margin:auto;width:${n}px;height:${n}px;object-fit:contain;border-radius:50%">`:`<div style="width:${n}px;height:${n}px;margin:auto;border-radius:50%;background:var(--ac);color:var(--acx);display:flex;align-items:center;justify-content:center;font-size:${n/2}px;font-weight:700">${esc([...D.store.name][0]||'م')}</div>`;
+const fb=()=>/^https:\/\//.test(D.store.facebook||'')?`<a class="fbk" href="${esc(D.store.facebook)}" target="_blank" rel="noopener">فيسبوك</a>`:'';
+const hex=n=>(D.colors.find(c=>c.n===n)||{h:'#999'}).h;
+const card=p=>`<div class="pc" onclick="openP('${p.id}')"><div class="im">${img(p)}</div><div class="t"><b>${esc(p.name)}</b><span class="pr">${money(p.price)}</span></div></div>`;
+function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.innerHTML=`<span>${esc(t)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>e.innerHTML='',2800)}
+function go(c){cat=c;render();scrollTo(0,0)}
+function side(){
+  const m=(on,l,f)=>`<button class="m ${on?'on':''}" onclick="${f}">${l}</button>`;
+  let h='<aside class="side">'+m(cat===null,'🏠 الرئيسية','go(null)')+m(cat==='all','🛍️ كل المنتجات',"go('all')")+'<div class="mu" style="padding:8px 12px 2px">الأقسام</div>';
+  D.cats.forEach((c,i)=>{const ps=D.products.filter(p=>p.cat===c);h+=m(cat===c,`${esc(c)} <span class="mu">(${ps.length})</span>`,`go(D.cats[${i}])`);if(cat===c)h+='<div class="sub">'+(ps.map(p=>m(false,esc(p.name),`openP('${p.id}')`)).join('')||'<div class="mu" style="padding:4px 12px">لا توجد منتجات</div>')+'</div>'});
+  return h+m(false,'ℹ️ عن المتجر',"go(null);setTimeout(()=>document.getElementById('about').scrollIntoView(),0)")+'</aside>';
+}
+function home(){
+  const s=D.store,nw=D.products.slice(-4).reverse();
+  return `<section class="hero">${logo(120)}<h2 style="margin:12px 0 6px;font-size:1.8rem">أهلا بك في ${esc(s.name)}</h2><p class="mu" style="margin:0 0 16px">${esc(s.tagline)}</p><button class="p" onclick="go('all')">تصفح المنتجات</button></section>`
+  +(nw.length?`<h3>وصل حديثا</h3><div class="grid">${nw.map(card).join('')}</div>`:'')
+  +`<section id="about" class="ab"><h3>عن المتجر</h3><p>${esc(s.about).replace(/\n/g,'<br>')}</p>${s.address?`<p class="mu">📍 ${esc(s.address)}</p>`:''}${s.whatsapp?`<p class="mu" dir="ltr" style="text-align:right">📞 +${esc(s.whatsapp.replace(/\D/g,''))}</p>`:''}${fb()?`<p>${fb()}</p>`:''}<h3>كيف تطلب؟</h3><p class="mu">اختر القسم والمنتج، حدد المقاس واللون، اكتب هاتفك وموقعك، ثم أرسل الطلب وسنتواصل معك لتأكيده.</p></section>`;
+}
+function list(){
+  const ps=D.products.filter(p=>cat==='all'||p.cat===cat);
+  return `<h2>${cat==='all'?'كل المنتجات':esc(cat)}</h2>`+(ps.length?`<div class="grid">${ps.map(card).join('')}</div>`:'<p class="mu">لا توجد منتجات في هذا القسم بعد.</p>');
+}
+function render(){
+  $('#app').innerHTML=`<header><div style="display:flex;align-items:center;gap:10px"><button id="mb" onclick="$('.side').classList.toggle('open')">☰</button>${D.store.logo?logo(34):''}<h1>${esc(D.store.name)}</h1></div><div>${fb()}</div></header><main><div class="lay">${side()}<div class="cnt">${cat===null?home():list()}</div></div></main><div id="modal"></div>`;
+}
+function openP(id){
+  const p=D.products.find(x=>x.id===id);if(!p)return;$('.side')?.classList.remove('open');
+  sel={size:p.sizes[0]||'',color:p.colors[0]||''};
+  const opt=(arr,k)=>'<div class="opts">'+arr.map((v,i)=>`<button type="button" data-k="${k}" data-i="${i}" class="${sel[k]===v?'on':''}">${k==='color'?`<span class="sw" style="background:${esc(hex(v))}"></span>`:''}${esc(v)}</button>`).join('')+'</div>';
+  $('#modal').innerHTML=`<div class="ov" onclick="if(event.target===this)closeM()"><div class="md"><div class="im" style="border-radius:16px;overflow:hidden;margin-bottom:10px">${img(p)}</div><h2 style="margin:0">${esc(p.name)}</h2><div class="pr">${money(p.price)}</div><p class="mu">${esc(p.desc)}</p>${p.sizes.length?'<label>المقاس</label>'+opt(p.sizes,'size'):''}${p.colors.length?'<label>اللون</label>'+opt(p.colors,'color'):''}<label>الكمية</label><input id="q" type="number" min="1" value="1"><label>الاسم</label><input id="n" autocomplete="name"><label>رقم الهاتف</label><input id="ph" type="tel" dir="ltr" style="text-align:right" autocomplete="tel"><label>الموقع / العنوان</label><textarea id="loc" rows="2"></textarea><button type="button" id="gps" style="margin-bottom:12px">📍 تحديد موقعي تلقائيا</button><div class="bar"><button class="p" style="flex:1" id="send">إرسال الطلب</button><button onclick="closeM()">إلغاء</button></div></div></div>`;
+  document.querySelectorAll('.opts button').forEach(b=>b.onclick=()=>{const k=b.dataset.k;sel[k]=p[k==='size'?'sizes':'colors'][b.dataset.i];b.parentNode.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))});
+  $('#gps').onclick=()=>{if(!navigator.geolocation)return toast('المتصفح لا يدعم تحديد الموقع');navigator.geolocation.getCurrentPosition(g=>{$('#loc').value=($('#loc').value?$('#loc').value+'\n':'')+'https://maps.google.com/?q='+g.coords.latitude+','+g.coords.longitude},()=>toast('تعذر تحديد الموقع، اكتبه يدويا'))};
+  $('#send').onclick=()=>{
+    const n=$('#n').value.trim(),ph=$('#ph').value.trim(),loc=$('#loc').value.trim(),q=Math.max(1,parseInt($('#q').value)||1);
+    if(!n||!ph||!loc)return toast('فضلا اكتب الاسم والهاتف والموقع');
+    if(!D.store.ordersUrl)return toast('استقبال الطلبات غير مفعل بعد');
+    const btn=$('#send');btn.disabled=true;btn.textContent='جاري الإرسال...';
+    fetch(D.store.ordersUrl,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain'},body:JSON.stringify({action:'add',name:n,phone:ph,location:loc,product:p.name,size:sel.size||'',color:sel.color||'',qty:q,total:p.price*q})}).then(()=>{$('.md').innerHTML=`<div style="text-align:center;padding:24px 8px"><div style="font-size:3rem">✅</div><h2>تم استلام طلبك</h2><p class="mu">سنتواصل معك قريبا على الرقم ${esc(ph)} لتأكيد الطلب.</p><button class="p" onclick="closeM()">حسنا</button></div>`}).catch(()=>{btn.disabled=false;btn.textContent='إرسال الطلب';toast('تعذر إرسال الطلب، حاول مرة أخرى')});
+  };
+}
+function closeM(){$('#modal').innerHTML=''}
+render();
+</script>
+</body>
+</html>
