@@ -20,24 +20,34 @@ FB_PAGE_ID = رقم صفحتك
 FB_TOKEN   = رمز وصول الصفحة (Page Access Token)
 لا تكتب الرمز داخل الكود. */
 const FB_VER='v26.0';
+function fbPageToken(base,tok){
+  // يحوّل رمز مستخدم النظام إلى رمز الصفحة (Page token). إن كان الرمز أصلا رمز صفحة يرجع الرمز نفسه.
+  try{
+    const r=JSON.parse(UrlFetchApp.fetch(base+'?fields=access_token&access_token='+encodeURIComponent(tok),{muteHttpExceptions:true}).getContentText());
+    if(r.access_token)return {t:r.access_token};
+    return {t:tok,err:(r.error&&r.error.message)||''};
+  }catch(x){return {t:tok,err:String(x)}}
+}
 function fbPost(d){
-  const P=PropertiesService.getScriptProperties(),tok=P.getProperty('FB_TOKEN'),pid=P.getProperty('FB_PAGE_ID');
-  if(!tok||!pid)return {ok:false,error:'setup'};
+  const P=PropertiesService.getScriptProperties(),tok0=String(P.getProperty('FB_TOKEN')||'').trim(),pid=String(P.getProperty('FB_PAGE_ID')||'').trim();
+  if(!tok0||!pid)return {ok:false,error:'setup'};
   const base='https://graph.facebook.com/'+FB_VER+'/'+pid,msg=String(d.message||'').slice(0,5000);
   if(!msg)return {ok:false,error:'empty'};
-  const ids=[];
-  (Array.isArray(d.images)?d.images:[]).slice(0,6).forEach(function(s){
+  const pt=fbPageToken(base,tok0),tok=pt.t;
+  const ids=[],imgs=(Array.isArray(d.images)?d.images:[]).slice(0,6);let lastErr='';
+  imgs.forEach(function(s){
     const m=String(s).match(/^data:(.+?);base64,(.+)$/);if(!m)return;
     try{
       const blob=Utilities.newBlob(Utilities.base64Decode(m[2]),m[1],'p.jpg');
       const r=JSON.parse(UrlFetchApp.fetch(base+'/photos',{method:'post',payload:{source:blob,published:'false',access_token:tok},muteHttpExceptions:true}).getContentText());
-      if(r.id)ids.push(r.id);
-    }catch(x){}
+      if(r.id)ids.push(r.id);else lastErr=(r.error&&r.error.message)||'photo';
+    }catch(x){lastErr=String(x)}
   });
+  if(imgs.length&&!ids.length)return {ok:false,error:'تعذر رفع الصور: '+lastErr};
   const pl={message:msg,access_token:tok};
   ids.forEach(function(id,i){pl['attached_media['+i+']']=JSON.stringify({media_fbid:id})});
   const r=JSON.parse(UrlFetchApp.fetch(base+'/feed',{method:'post',payload:pl,muteHttpExceptions:true}).getContentText());
-  return r.id?{ok:true,id:r.id}:{ok:false,error:(r.error&&r.error.message)||'facebook'};
+  return r.id?{ok:true,id:r.id,photos:ids.length,total:imgs.length}:{ok:false,error:(r.error&&r.error.message)||'facebook'};
 }
 function sh(){
   const s=SpreadsheetApp.getActiveSpreadsheet();
