@@ -183,6 +183,7 @@ input:focus,textarea:focus,select:focus{border-color:var(--gold);outline:0}
 <script>document.write('<script src="data.js?v='+Date.now()+'"><\/script>')</script>
 <script>
 const D=window.STORE;document.title=D.store.name;
+const _off=new Set(D.catsOff||[]);if(_off.size){D.cats=D.cats.filter(c=>!_off.has(c));D.products=D.products.filter(p=>!_off.has(p.cat))}
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('en-US')+' '+esc(D.store.currency);
