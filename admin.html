@@ -55,19 +55,19 @@ const priceOf=(p,s)=>Number((p.sp||{})[s])||p.price;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('en-US')+' '+esc(D.store.currency);
 const prRange=p=>{const a=(p.sizes.length?p.sizes:[null]).map(s=>priceOf(p,s)),lo=Math.min(...a),hi=Math.max(...a);return lo===hi?money(lo):money(lo)+' – '+money(hi)};
-const mark=()=>{dirty=true;const b=$('#pub');if(b)b.textContent='⬇️ تنزيل data.js المحدث •'};
+const mark=()=>{dirty=true;const b=$('#pub');if(b)b.textContent='⬇️ تنزيل data.js المحدث •';const g=$('#gp');if(g)g.textContent='🚀 نشر التعديلات •'};
 function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.innerHTML=`<span>${esc(t)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>e.innerHTML='',2800)}
 function shrink(f,max,type){return new Promise(r=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL(type,.8))};i.src=URL.createObjectURL(f)})}
 function render(){
   const nav=(k,l,b)=>`<button class="nv ${tab===k?'on':''}" onclick="tab='${k}';render()"><span>${l}</span>${b||''}</button>`;
   const nn=orders?orders.filter(o=>o.status==='جديد').length:0;
-  let h=`<div class="lay"><aside class="nav"><div class="brand">${esc(D.store.name)}<span class="mu">لوحة التحكم</span></div>${nav('orders','📦 الطلبات',nn?`<span class="bd">${nn}</span>`:'')}${nav('products','👕 المنتجات')}${nav('stock','🏬 المخزن')}${nav('cats','🗂️ الأقسام')}${nav('set','⚙️ الإعدادات')}<button class="p sv" id="pub" onclick="exp()">${dirty?'⬇️ تنزيل data.js المحدث •':'⬇️ تنزيل data.js'}</button><div class="mu hint">بعد تعديل المنتجات أو الإعدادات نزّل data.js وارفعه للاستضافة. الطلبات لا تحتاج ذلك.</div></aside><section class="pg">`;
+  let h=`<div class="lay"><aside class="nav"><div class="brand">${esc(D.store.name)}<span class="mu">لوحة التحكم</span></div>${nav('orders','📦 الطلبات',nn?`<span class="bd">${nn}</span>`:'')}${nav('products','👕 المنتجات')}${nav('stock','🏬 المخزن')}${nav('cats','🗂️ الأقسام')}${nav('set','⚙️ الإعدادات')}<button class="p sv" id="gp" onclick="ghPub()">${dirty?'🚀 نشر التعديلات •':'🚀 نشر التعديلات'}</button><button class="sv" id="pub" onclick="exp()" style="margin-top:6px">${dirty?'⬇️ تنزيل data.js المحدث •':'⬇️ تنزيل data.js'}</button><div class="mu hint">بعد تعديل المنتجات أو المخزن أو الإعدادات اضغط «نشر التعديلات» (يلزم ضبط GitHub في الإعدادات)، أو نزّل data.js وارفعه يدويا. الطلبات لا تحتاج ذلك.</div></aside><section class="pg">`;
   if(tab==='orders')h+=ordersView();
   else if(tab==='products')h+=`<div class="top"><h2>المنتجات</h2><button class="p" onclick="editP()">+ إضافة منتج</button></div>`+(D.products.length?`<div class="tw"><table><thead><tr><th></th><th>الاسم</th><th>المعرف</th><th>القسم</th><th>السعر</th><th>المقاسات</th><th></th></tr></thead><tbody>${D.products.map(p=>`<tr><td>${imgsOf(p)[0]?`<img src="${esc(imgsOf(p)[0])}" style="width:44px;height:44px;object-fit:cover;border-radius:10px">`:'👕'}${imgsOf(p).length>1?`<div class="mu" style="font-size:.75rem">${imgsOf(p).length} صور</div>`:''}</td><td><b>${esc(p.name)}</b></td><td dir="ltr" class="mu" style="white-space:nowrap">${esc(p.code||'')}</td><td>${esc(p.cat)}</td><td style="white-space:nowrap">${prRange(p)}</td><td class="mu">${esc(p.sizes.join(' '))}</td><td style="white-space:nowrap"><button onclick="editP('${p.id}')">تعديل</button> <button onclick="fbAd('${p.id}')">📣 إعلان</button> <button class="d" onclick="delP('${p.id}')">حذف</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="mu">لا توجد منتجات.</p>');
   else if(tab==='stock')h+=stockView();
   else if(tab==='cats')h+=`<div class="top"><h2>الأقسام</h2></div><div style="display:flex;gap:8px;max-width:600px"><input id="nc" placeholder="اسم القسم الجديد" style="margin:0"><button class="p" onclick="addC()">إضافة</button></div><div style="margin-top:12px;max-width:600px">${D.cats.map((c,i)=>`<div class="row"><span>${esc(c)}</span><button class="d" disabled title="غير نشط">حذف · غير نشط</button></div>`).join('')}</div>`;
   else{const f=(l,k,x='')=>`<label>${l}</label><input ${x} value="${esc(D.store[k])}" onchange="D.store['${k}']=this.value.trim();mark()">`,L='dir="ltr" style="text-align:right"';
-    h+=`<div class="top"><h2>الإعدادات</h2></div><div class="card">`+f('اسم المتجر','name')+f('رقم التواصل الذي يظهر للزبائن (اختياري)','whatsapp',L)+f('رابط استقبال الطلبات (من Google Apps Script)','ordersUrl',L)+f('العملة','currency')+f('جملة ترحيبية قصيرة','tagline')+f('العنوان / المدينة','address')+f('رابط صفحة الفيسبوك','facebook',L)+f('رابط موقع المتجر (يدخل في نص الإعلان ويفتح المنتج مباشرة)','siteUrl',L)+'<label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;color:var(--tx)"><input type="checkbox" style="width:auto;margin:0" '+(D.store.fbAuto?'checked':'')+' onchange="D.store.fbAuto=this.checked;mark()">نشر المنتج تلقائيا على صفحة فيسبوك عند إضافته</label>'+`<label>عن المتجر / المشروع</label><textarea rows="4" onchange="D.store.about=this.value;mark()">${esc(D.store.about)}</textarea><label>شعار المتجر</label><input type="file" accept="image/*" onchange="upLogo(this)"><div class="mu" id="lg">${D.store.logo?'الشعار الحالي محفوظ':'لا يوجد شعار'}</div><label>بانر الصفحة الرئيسية (اختياري، صورة أفقية جاهزة بالنص، بنسبة 16:9. إن تركتها فارغة يُستخدم الملف banner.jpg)</label><input type="file" accept="image/*" onchange="upHero(this)"><div class="mu" id="hg">${D.store.hero?'صورة الغلاف الحالية محفوظة':'لا توجد صورة غلاف'}</div>${D.store.hero?'<button class="d" style="margin-top:6px" onclick="D.store.hero=\'\';mark();render()">حذف الغلاف</button>':''}</div>`}
+    h+=`<div class="top"><h2>الإعدادات</h2></div><div class="card">`+f('اسم المتجر','name')+f('رقم التواصل الذي يظهر للزبائن (اختياري)','whatsapp',L)+f('رابط استقبال الطلبات (من Google Apps Script)','ordersUrl',L)+f('العملة','currency')+f('جملة ترحيبية قصيرة','tagline')+f('العنوان / المدينة','address')+f('رابط صفحة الفيسبوك','facebook',L)+f('رابط موقع المتجر (يدخل في نص الإعلان ويفتح المنتج مباشرة)','siteUrl',L)+'<label style="display:flex;gap:8px;align-items:center;margin:4px 0 10px;color:var(--tx)"><input type="checkbox" style="width:auto;margin:0" '+(D.store.fbAuto?'checked':'')+' onchange="D.store.fbAuto=this.checked;mark()">نشر المنتج تلقائيا على صفحة فيسبوك عند إضافته</label>'+`<label>عن المتجر / المشروع</label><textarea rows="4" onchange="D.store.about=this.value;mark()">${esc(D.store.about)}</textarea><label>شعار المتجر</label><input type="file" accept="image/*" onchange="upLogo(this)"><div class="mu" id="lg">${D.store.logo?'الشعار الحالي محفوظ':'لا يوجد شعار'}</div><label>بانر الصفحة الرئيسية (اختياري، صورة أفقية جاهزة بالنص، بنسبة 16:9. إن تركتها فارغة يُستخدم الملف banner.jpg)</label><input type="file" accept="image/*" onchange="upHero(this)"><div class="mu" id="hg">${D.store.hero?'صورة الغلاف الحالية محفوظة':'لا توجد صورة غلاف'}</div>${D.store.hero?'<button class="d" style="margin-top:6px" onclick="D.store.hero=\'\';mark();render()">حذف الغلاف</button>':''}</div>`+ghCard()}
   h+='</section></div>';
   $('#app').innerHTML=h;stSum();if(tab==='orders'&&D.store.ordersUrl&&!orders&&!oerr&&!loading)loadO();
 }
@@ -153,7 +153,7 @@ const OKEY='MOSSAB000';
 const okey=()=>localStorage.getItem('okey')||OKEY;
 function ordersView(){
   if(!D.store.ordersUrl)return '<div class="card">فعّل استقبال الطلبات أولا: ألصق رابط Google Apps Script في «الإعدادات».</div>';
-  const top=`<div class="top"><h2>الطلبات${orders?` <span class="mu">(${orders.length})</span>`:''}</h2><span><button onclick="loadO()">🔄 تحديث</button> <button class="d" onclick="clearO()">🗑️ مسح كل الطلبات</button></span></div>`;
+  const top=`<div class="top"><h2>الطلبات${orders?` <span class="mu">(${orders.length})</span>`:''}</h2><span><button onclick="loadO()">🔄 تحديث</button> ${orders&&orders.length?'<button onclick="printL(\'orders\')">🖨️ طباعة الطلبات</button> <button onclick="printL(\'cust\')">👥 طباعة الزبائن</button> ':''}<button class="d" onclick="clearO()">🗑️ مسح كل الطلبات</button></span></div>`;
   if(oerr)return top+`<div class="card">${esc(oerr)}</div>`;
   if(!orders)return top+`<p class="mu">${loading?'جاري تحميل الطلبات...':'اضغط «تحديث».'}</p>`;
   if(!orders.length)return top+'<p class="mu">لا توجد طلبات بعد.</p>';
@@ -180,6 +180,33 @@ async function clearO(){if(!confirm('سيتم حذف كل الطلبات نها�
 async function delO(id){const o=orders&&orders.find(x=>String(x.id)===String(id));if(!o)return;
   if(!confirm(o.status==='تم التسليم'?'حذف هذا الطلب نهائيا؟':'هذا الطلب لم يُسجَّل كمُسلَّم بعد. هل تريد حذفه نهائيا؟'))return;
   await postO({action:'delete',id});await loadO();toast('تمت معالجة الحذف')}
+/* GitHub publish: الرمز يبقى في متصفحك فقط (localStorage) ولا يدخل data.js */
+const GH=()=>{try{return JSON.parse(localStorage.getItem('gh'))||{}}catch(e){return{}}};
+function ghSet(k,v){const c=GH();c[k]=String(v).trim();try{localStorage.setItem('gh',JSON.stringify(c))}catch(e){}}
+function ghCard(){const c=GH(),dv={branch:'main',path:'data.js'},f=(l,k,x)=>`<label>${l}</label><input ${x||''} dir="ltr" style="text-align:right" value="${esc(c[k]||dv[k]||'')}" onchange="ghSet('${k}',this.value)">`;
+  return `<div class="card" style="margin-top:14px"><h3 style="margin-top:0">🚀 النشر التلقائي عبر GitHub</h3><div class="mu" style="margin-bottom:8px">بعد ضبطها يرفع زر «نشر التعديلات» ملف data.js إلى المستودع مباشرة. هذه البيانات تُحفظ في هذا المتصفح فقط ولا تدخل ملف data.js.</div>`+f('اسم الحساب على GitHub (owner)','owner')+f('اسم المستودع (repo)','repo')+f('الفرع (branch)','branch')+f('مسار الملف في المستودع','path')+f('الرمز (Fine-grained token بصلاحية Contents: Read and write لهذا المستودع فقط)','token','type="password" autocomplete="off"')+`</div>`}
+async function ghPub(){
+  const c=GH(),br=c.branch||'main',path=c.path||'data.js';
+  if(!c.owner||!c.repo||!c.token){tab='set';render();return alert('أدخل بيانات GitHub في الإعدادات أولا.')}
+  const b=$('#gp');if(b){b.disabled=true;b.textContent='جاري النشر...'}
+  const url='https://api.github.com/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+path.split('/').map(encodeURIComponent).join('/');
+  const H={Authorization:'Bearer '+c.token,Accept:'application/vnd.github+json'};
+  const bytes=new TextEncoder().encode('window.STORE='+JSON.stringify(D)+';');let bin='';
+  for(let i=0;i<bytes.length;i+=0x8000)bin+=String.fromCharCode.apply(null,bytes.subarray(i,i+0x8000));
+  const content=btoa(bin);
+  try{
+    for(let t=0;t<2;t++){
+      const g=await fetch(url+'?ref='+encodeURIComponent(br),{headers:H,cache:'no-store'});let sha;
+      if(g.ok)sha=(await g.json()).sha;
+      else if(g.status!==404)throw new Error(g.status===401?'الرمز غير صحيح أو منتهي':(g.status===403||g.status===404)?'ليس للرمز صلاحية على المستودع':'تعذر قراءة الملف ('+g.status+')');
+      const r=await fetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'تحديث بيانات المتجر',content,branch:br,...(sha?{sha}:{})})});
+      if(r.ok){dirty=false;toast('✅ تم النشر. يظهر في المتجر خلال دقيقة تقريبا');return}
+      if((r.status===409||r.status===422)&&t===0)continue;
+      const j=await r.json().catch(()=>({}));throw new Error(j.message||('خطأ '+r.status));
+    }
+  }catch(e){alert('تعذر النشر: '+e.message)}
+  finally{render()}
+}
 function exp(){
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.STORE='+JSON.stringify(D)+';'],{type:'text/javascript'}));a.download='data.js';document.body.appendChild(a);a.click();a.remove();dirty=false;toast('تم تنزيل data.js');
 }
@@ -195,6 +222,30 @@ function rcHtml(id){
   const rows=g.map(x=>{const m=String(x.product||'').match(/^(.*?)\s*\[([^\]]+)\]\s*$/),nm=m?m[1]:String(x.product||''),code=m?m[2]:((D.products.find(p=>p.name===nm)||{}).code||'—');return `<tr><td dir="ltr">${esc(code)}</td><td>${esc(nm)}<br><small>${[x.size,x.color].filter(Boolean).map(esc).join(' · ')}</small></td><td>${esc(x.qty)}</td><td>${money(x.total)}</td></tr>`}).join('');
   const sum=g.reduce((a,x)=>a+Number(x.total||0),0)+fee;
   return `<div class="rc">${D.store.logo?`<img class="lg" src="${esc(D.store.logo)}" alt="">`:''}<h1>${esc(D.store.name)}</h1>${D.store.whatsapp?`<div class="c" dir="ltr">${esc(D.store.whatsapp)}</div>`:''}<div class="t">وصل شراء</div>${k('رقم الوصل',`<span dir="ltr">${esc(no)}</span>`)}${k('التاريخ',esc(d.toLocaleDateString('ar'))+' '+esc(d.toLocaleTimeString('ar',{hour:'2-digit',minute:'2-digit'})))}<div class="t2">معلومات الزبون</div>${k('الاسم',esc(o.name))}${k('الهاتف',`<span dir="ltr">${esc(o.phone)}</span>`)}${three?k('الولاية',esc(parts[0]))+k('البلدية',esc(parts[1]))+k('التوصيل',esc(parts[2]))+(car?k('شركة التوصيل',esc(car)):''):k('العنوان',esc(o.location))}<div class="t2">معلومات المنتجات</div><table><thead><tr><th>المعرف</th><th>المنتج</th><th>الكمية</th><th>السعر</th></tr></thead><tbody>${rows}${fee?`<tr><td>—</td><td>خدمة التوصيل${car?' ('+esc(car)+')':''}</td><td>1</td><td>${money(fee)}</td></tr>`:''}</tbody></table><div class="sum"><span>الإجمالي</span><span>${money(sum)}</span></div><div class="ft">شكراً لثقتكم بنا 🤍</div></div>`;
+}
+
+/* طباعة قائمة الطلبات / الزبائن (من الأقدم إلى الأحدث) */
+const PL_CSS=`.pl{background:#fff;color:#111;font-family:Cairo,Tahoma,sans-serif;direction:rtl;padding:14px;font-size:13px;line-height:1.5}.pl h1{margin:0;text-align:center;font-size:20px}.pl .c{text-align:center;color:#555;margin:4px 0 12px}.pl table{width:100%;border-collapse:collapse}.pl th,.pl td{border:1px solid #bbb;padding:5px 6px;text-align:right;vertical-align:top;color:#111}.pl th{background:#eee}.pl tr{page-break-inside:avoid}.pl .sum{margin-top:10px;font-weight:800;text-align:left}`;
+function printL(kind){
+  const src=(orders||[]).filter(GRP[ofilt][1]).slice().sort((a,b)=>new Date(a.date)-new Date(b.date));
+  if(!src.length)return toast('لا توجد بيانات للطباعة');
+  const dt=d=>esc(new Date(d).toLocaleDateString('ar')),lc=s=>esc(String(s||'').replace(/https?:\/\/\S+/g,'').trim()).replace(/\n/g,'<br>');
+  let title,th,rows,sum=0;
+  if(kind==='orders'){
+    title='قائمة الطلبات';th=['#','التاريخ','الاسم','الهاتف','الطلب','الإجمالي','الموقع','الحالة'];
+    rows=src.map((o,i)=>{sum+=Number(o.total)||0;return `<tr><td>${i+1}</td><td>${dt(o.date)}</td><td>${esc(o.name)}</td><td dir="ltr">${esc(o.phone)}</td><td>${esc(o.product)}<br>${[o.size,o.color].filter(Boolean).map(esc).join(' · ')} × ${esc(o.qty)}</td><td>${money(o.total)}</td><td>${lc(o.location)}</td><td>${esc(stOf(o))}</td></tr>`}).join('');
+  }else{
+    title='قائمة الزبائن';th=['#','الاسم','الهاتف','عدد الطلبات','مجموع المشتريات','أول طلب','آخر طلب','آخر موقع'];
+    const m=new Map();
+    src.forEach(o=>{const k=waPh(o.phone)||String(o.id);const c=m.get(k)||{n:0,t:0,f:o.date};c.n++;c.t+=Number(o.total)||0;c.name=o.name;c.phone=o.phone;c.l=o.date;c.loc=o.location;m.set(k,c)});
+    rows=[...m.values()].map((c,i)=>{sum+=c.t;return `<tr><td>${i+1}</td><td>${esc(c.name)}</td><td dir="ltr">${esc(c.phone)}</td><td>${c.n}</td><td>${money(c.t)}</td><td>${dt(c.f)}</td><td>${dt(c.l)}</td><td>${lc(c.loc)}</td></tr>`}).join('');
+    title+=' ('+m.size+')';
+  }
+  const h=`<div class="pl"><h1>${esc(D.store.name)}</h1><div class="c">${title} — ${esc(GRP[ofilt][0])} — طُبعت بتاريخ ${esc(new Date().toLocaleDateString('ar'))}${kind==='orders'?' — عدد الطلبات: '+src.length:''}</div><table><thead><tr>${th.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows}</tbody></table><div class="sum">المجموع: ${money(sum)}</div></div>`;
+  const old=$('#rcpt');if(old)old.remove();
+  const m=document.createElement('div');m.id='rcpt';
+  m.innerHTML=`<style>${PL_CSS}@page{size:A4;margin:10mm}@media print{#app,#toast,.noprint{display:none!important}body{background:#fff!important}#rcpt .ov{position:static!important;background:none!important;display:block!important}#rcpt .md{max-width:none!important;max-height:none!important;overflow:visible!important;padding:0!important;background:none!important}}#rcpt .md{max-width:1000px!important}</style><div class="ov"><div class="md">${h}<div class="bar noprint"><button class="p" style="flex:1" onclick="window.print()">🖨️ طباعة / حفظ PDF</button><button onclick="$('#rcpt').remove()">إغلاق</button></div></div></div>`;
+  document.body.appendChild(m);
 }
 function receipt(id){
   const h=rcHtml(id);if(!h)return;const old=$('#rcpt');if(old)old.remove();
