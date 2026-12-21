@@ -43,19 +43,40 @@ label{font-size:.85rem;color:var(--mu)}.mu{color:var(--mu);font-size:.9rem}
 #toast{position:fixed;bottom:20px;inset-inline:0;text-align:center;z-index:40;pointer-events:none}
 #toast span{background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px}
 </style>
+<link rel="manifest" href="admin.webmanifest">
+<link rel="apple-touch-icon" href="app-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="لوحة المتجر">
+<meta name="theme-color" content="#14233f">
+<meta name="robots" content="noindex">
 </head>
 <body>
 <main id="app"></main>
-<script src="data.js"></script>
+<script>document.write('<script src="data.js?v='+Date.now()+'"><\/script>')</script>
 <script>
-const D=window.STORE;D.stock=D.stock||{};let tab='orders',dirty=false,tS=[],tC=[],tImgs=[],tSP={};
+const D=window.STORE,SRV=JSON.stringify(D);D.stock=D.stock||{};let tab='orders',dirty=false,tS=[],tC=[],tImgs=[],tSP={};
 const $=s=>document.querySelector(s);
 const imgsOf=p=>p.imgs&&p.imgs.length?p.imgs:(p.img?[p.img]:[]);
 const priceOf=(p,s)=>Number((p.sp||{})[s])||p.price;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('en-US')+' '+esc(D.store.currency);
 const prRange=p=>{const a=(p.sizes.length?p.sizes:[null]).map(s=>priceOf(p,s)),lo=Math.min(...a),hi=Math.max(...a);return lo===hi?money(lo):money(lo)+' – '+money(hi)};
-const mark=()=>{dirty=true;const b=$('#pub');if(b)b.textContent='⬇️ تنزيل data.js المحدث •';const g=$('#gp');if(g)g.textContent='🚀 نشر التعديلات •'};
+/* حفظ تلقائي في المتصفح حتى لا تضيع التعديلات عند تحديث الصفحة */
+let base=SRV,dT=null;
+const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('admin-draft',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>no(t.error)}});
+function saveDraft(){clearTimeout(dT);dT=null;return idb('readwrite',s=>s.put({data:JSON.stringify(D),base,dirty},'d')).catch(()=>toast('تعذر الحفظ التلقائي، اضغط «نشر التعديلات» قبل إغلاق الصفحة'))}
+addEventListener('pagehide',()=>{if(dT)saveDraft()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&dT)saveDraft()});
+async function loadDraft(){
+  try{
+    const r=await idb('readonly',s=>s.get('d'));if(!r)return;
+    /* الملف المنشور يطابق المسودة، أو تغيّر من مكان آخر ولا توجد تعديلات غير منشورة */
+    if(r.data===SRV||(!r.dirty&&r.base!==SRV)){await idb('readwrite',s=>s.delete('d'));return}
+    if(r.base!==SRV&&!confirm('ملف المتجر تغيّر، ولديك تعديلات غير منشورة في هذا المتصفح.\nموافق: استرجاع تعديلاتك\nإلغاء: اعتماد الملف الجديد')){await idb('readwrite',s=>s.delete('d'));return}
+    Object.assign(D,JSON.parse(r.data));base=r.base;dirty=r.dirty;
+  }catch(e){}
+}
+const mark=()=>{dirty=true;clearTimeout(dT);dT=setTimeout(saveDraft,250);const b=$('#pub');if(b)b.textContent='⬇️ تنزيل data.js المحدث •';const g=$('#gp');if(g)g.textContent='🚀 نشر التعديلات •'};
 function toast(t){let e=$('#toast');if(!e){e=document.createElement('div');e.id='toast';document.body.appendChild(e)}e.innerHTML=`<span>${esc(t)}</span>`;clearTimeout(toast.t);toast.t=setTimeout(()=>e.innerHTML='',2800)}
 function shrink(f,max,type){return new Promise(r=>{const i=new Image();i.onload=()=>{const s=Math.min(1,max/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);c.getContext('2d').drawImage(i,0,0,c.width,c.height);r(c.toDataURL(type,.8))};i.src=URL.createObjectURL(f)})}
 function render(){
@@ -150,7 +171,7 @@ const GRP={all:['الكل',()=>true],active:['نتعامل معهم',o=>['جدي
 const blSet=()=>new Set((orders||[]).filter(o=>stOf(o)==='رفض').map(o=>waPh(o.phone)));
 const isBl=o=>blSet().has(waPh(o.phone));
 function setF(k){ofilt=k;render()}
-const OKEY='MOSSAB000';
+const OKEY='';
 const okey=()=>localStorage.getItem('okey')||OKEY;
 function ordersView(){
   if(!D.store.ordersUrl)return '<div class="card">فعّل استقبال الطلبات أولا: ألصق رابط Google Apps Script في «الإعدادات».</div>';
@@ -201,7 +222,7 @@ async function ghPub(){
       if(g.ok)sha=(await g.json()).sha;
       else if(g.status!==404)throw new Error(g.status===401?'الرمز غير صحيح أو منتهي':(g.status===403||g.status===404)?'ليس للرمز صلاحية على المستودع':'تعذر قراءة الملف ('+g.status+')');
       const r=await fetch(url,{method:'PUT',headers:{...H,'Content-Type':'application/json'},body:JSON.stringify({message:'تحديث بيانات المتجر',content,branch:br,...(sha?{sha}:{})})});
-      if(r.ok){dirty=false;toast('✅ تم النشر. يظهر في المتجر خلال دقيقة تقريبا');return}
+      if(r.ok){dirty=false;saveDraft();toast('✅ تم النشر. يظهر في المتجر خلال دقيقة تقريبا');return}
       if((r.status===409||r.status===422)&&t===0)continue;
       const j=await r.json().catch(()=>({}));throw new Error(j.message||('خطأ '+r.status));
     }
@@ -209,7 +230,7 @@ async function ghPub(){
   finally{render()}
 }
 function exp(){
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.STORE='+JSON.stringify(D)+';'],{type:'text/javascript'}));a.download='data.js';document.body.appendChild(a);a.click();a.remove();dirty=false;toast('تم تنزيل data.js');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['window.STORE='+JSON.stringify(D)+';'],{type:'text/javascript'}));a.download='data.js';document.body.appendChild(a);a.click();a.remove();dirty=false;saveDraft();toast('تم تنزيل data.js');
 }
 const nextCode=()=>'P-'+String(Math.max(0,...D.products.map(p=>parseInt(String(p.code||'').replace(/\D/g,''))||0))+1).padStart(4,'0');
 /* receipts */
@@ -258,8 +279,8 @@ function saveRc(id){
   const doc='<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>وصل شراء</title><style>body{margin:0;padding:16px;background:#fff}'+RC_CSS+'</style></head><body>'+rcHtml(id)+'</body></html>';
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([doc],{type:'text/html'}));a.download='receipt-'+rcNo(id)+'.html';document.body.appendChild(a);a.click();a.remove();toast('تم تنزيل الوصل');
 }
-let _mig=false;D.products.forEach(p=>{if(!p.code){p.code=nextCode();_mig=true}});
-render();stSum();if(_mig)mark();
+loadDraft().then(()=>{let _mig=false;D.products.forEach(p=>{if(!p.code){p.code=nextCode();_mig=true}});
+render();stSum();if(_mig)mark()});
 </script>
 </body>
 </html>
