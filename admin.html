@@ -43,24 +43,20 @@ label{font-size:.85rem;color:var(--mu)}.mu{color:var(--mu);font-size:.9rem}
 #toast{position:fixed;bottom:20px;inset-inline:0;text-align:center;z-index:40;pointer-events:none}
 #toast span{background:var(--tx);color:var(--bg);padding:8px 16px;border-radius:20px}
 </style>
-<link rel="manifest" href="admin.webmanifest">
-<link rel="apple-touch-icon" href="app-192.png">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="لوحة المتجر">
-<meta name="theme-color" content="#14233f">
-<meta name="robots" content="noindex">
 </head>
 <body>
 <main id="app"></main>
 <script>document.write('<script src="data.js?v='+Date.now()+'"><\/script>')</script>
 <script>
-const D=window.STORE,SRV=JSON.stringify(D);D.stock=D.stock||{};let tab='orders',dirty=false,tS=[],tC=[],tImgs=[],tSP={};
+const D=window.STORE,SRV=JSON.stringify(D);D.stock=D.stock||{};let tCP={},tab='orders',dirty=false,tS=[],tC=[],tImgs=[],tSP={};
 const $=s=>document.querySelector(s);
 const imgsOf=p=>p.imgs&&p.imgs.length?p.imgs:(p.img?[p.img]:[]);
-const priceOf=(p,s)=>Number((p.sp||{})[s])||p.price;
+const priceOf=(p,s,c)=>(Number((p.sp||{})[s])||Number(p.price)||0)+(Number((p.cp||{})[c])||0);
+const allPr=p=>(p.sizes.length?p.sizes:[null]).flatMap(s=>(p.colors.length?p.colors:[null]).map(c=>priceOf(p,s,c)));
+const vidOf=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);return m?{yt:m[1]}:/^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(u)?{src:u}:null};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('en-US')+' '+esc(D.store.currency);
-const prRange=p=>{const a=(p.sizes.length?p.sizes:[null]).map(s=>priceOf(p,s)),lo=Math.min(...a),hi=Math.max(...a);return lo===hi?money(lo):money(lo)+' – '+money(hi)};
+const prRange=p=>{const a=allPr(p),lo=Math.min(...a),hi=Math.max(...a);return lo===hi?money(lo):money(lo)+' – '+money(hi)};
 /* حفظ تلقائي في المتصفح حتى لا تضيع التعديلات عند تحديث الصفحة */
 let base=SRV,dT=null;
 const idb=(mode,fn)=>new Promise((ok,no)=>{const o=indexedDB.open('admin-draft',1);o.onupgradeneeded=()=>o.result.createObjectStore('s');o.onerror=()=>no(o.error);o.onsuccess=()=>{const t=o.result.transaction('s',mode),q=fn(t.objectStore('s'));t.oncomplete=()=>{o.result.close();ok(q.result)};t.onerror=t.onabort=()=>no(t.error)}});
@@ -144,26 +140,29 @@ function drawSP(){
   const el=$('#fsp');if(!el)return;const base=$('#fp').value;
   el.innerHTML=tS.length?D.sizes.map((s,i)=>tS.includes(s)?`<div class="row"><span>${esc(s)}</span><input type="number" min="0" inputmode="numeric" placeholder="${esc(base||'السعر الأساسي')}" value="${esc(tSP[s]||'')}" oninput="tSP[D.sizes[${i}]]=this.value" style="width:140px;margin:0"></div>`:'').join(''):'<div class="mu">اختر مقاسا ليظهر هنا سعره.</div>';
 }
+function drawCP(){const el=$('#fcp');if(!el)return;el.innerHTML=tC.length?D.colors.map((c,i)=>tC.includes(c.n)?`<div class="row"><span><span class="sw" style="background:${esc(c.h)}"></span>${esc(c.n)}</span><input type="number" inputmode="numeric" placeholder="0" value="${esc(tCP[c.n]||'')}" oninput="tCP[D.colors[${i}].n]=this.value" style="width:140px;margin:0"></div>`:'').join(''):'<div class="mu">اختر لونا ليظهر هنا.</div>'}
 function drawImgs(){
   $('#fim').innerHTML=tImgs.map((s,i)=>`<div style="position:relative;width:78px"><img src="${esc(s)}" style="width:78px;height:78px;object-fit:cover;border-radius:12px;border:2px solid ${i?'var(--bd)':'var(--ac)'}"><button type="button" class="d" style="position:absolute;top:-8px;inset-inline-start:-8px;padding:0;width:26px;height:26px" onclick="tImgs.splice(${i},1);drawImgs()">✕</button>${i?`<button type="button" style="width:100%;padding:2px;font-size:.72rem;margin-top:4px" onclick="tImgs.unshift(tImgs.splice(${i},1)[0]);drawImgs()">اجعلها الرئيسية</button>`:'<div class="mu" style="text-align:center;font-size:.75rem">الرئيسية</div>'}</div>`).join('')||'<div class="mu">لا توجد صور بعد.</div>';
 }
 function drawOpts(){
   $('#fsz').innerHTML=D.sizes.map((s,i)=>`<button type="button" class="${tS.includes(s)?'on':''}" onclick="tg(tS,D.sizes[${i}]);drawOpts()">${esc(s)}</button>`).join('');
-  drawSP();
+  drawSP();drawCP();
   $('#fco').innerHTML=D.colors.map((c,i)=>`<button type="button" class="${tC.includes(c.n)?'on':''}" onclick="tg(tC,D.colors[${i}].n);drawOpts()"><span class="sw" style="background:${esc(c.h)}"></span>${esc(c.n)}</button>`).join('');
 }
 function newS(){const v=$('#ns').value.trim();if(!v)return;if(!D.sizes.includes(v))D.sizes.push(v);if(!tS.includes(v))tS.push(v);$('#ns').value='';mark();drawOpts()}
 function newC(){const v=$('#ncn').value.trim();if(!v)return;if(!D.colors.some(c=>c.n===v))D.colors.push({n:v,h:$('#nch').value});if(!tC.includes(v))tC.push(v);$('#ncn').value='';mark();drawOpts()}
 function editP(id){
-  const p=D.products.find(x=>x.id===id)||{name:'',cat:D.cats[0]||'',price:'',desc:'',img:'',sizes:[],colors:[]};tImgs=[...imgsOf(p)];tSP={...(p.sp||{})};tS=[...p.sizes];tC=[...p.colors];
+  const p=D.products.find(x=>x.id===id)||{name:'',cat:D.cats[0]||'',price:'',desc:'',img:'',sizes:[],colors:[]};tImgs=[...imgsOf(p)];tSP={...(p.sp||{})};tCP={...(p.cp||{})};tS=[...p.sizes];tC=[...p.colors];
   const m=document.createElement('div');m.id='modal';
-  m.innerHTML=`<div class="ov"><div class="md"><h2 style="margin-top:0">${id?'تعديل منتج':'منتج جديد'}</h2><label>معرف المنتج (ID) — يُنشأ تلقائيا</label><input value="${esc(p.code||'سيُنشأ تلقائيا عند الحفظ')}" readonly dir="ltr" style="text-align:right;opacity:.75"><label>الاسم</label><input id="fn" value="${esc(p.name)}"><label>القسم</label><select id="fc">${D.cats.map(c=>`<option${c===p.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><label>السعر الأساسي</label><input id="fp" type="number" min="0" value="${esc(p.price)}"><label>السعر قبل التخفيض (اختياري، يظهر مشطوبا ويضيف المنتج لقسم تخفيضات)</label><input id="fo" type="number" min="0" value="${esc(p.old||'')}"><label>الوصف</label><textarea id="fd" rows="2">${esc(p.desc)}</textarea><label>المقاسات المتوفرة (اضغط للاختيار)</label><div class="opts" id="fsz"></div><div style="display:flex;gap:6px;margin-bottom:10px"><input id="ns" placeholder="مقاس آخر" style="margin:0"><button type="button" onclick="newS()">إضافة</button></div><label>سعر كل مقاس (اختياري، اتركه فارغا ليأخذ السعر الأساسي)</label><div id="fsp" style="margin:4px 0 10px"></div><label>الألوان المتوفرة (اضغط للاختيار)</label><div class="opts" id="fco"></div><div style="display:flex;gap:6px;margin-bottom:10px"><input id="ncn" placeholder="لون آخر" style="margin:0"><input id="nch" type="color" value="#888888" style="width:54px;padding:2px;margin:0"><button type="button" onclick="newC()">إضافة</button></div><label>صور المنتج (يمكنك اختيار أكثر من صورة، حتى 6)</label><div class="opts" id="fim"></div><input id="ff" type="file" accept="image/*" multiple><div class="bar"><button class="p" style="flex:1" id="fok">حفظ</button><button id="fx">إلغاء</button></div></div></div>`;
+  m.innerHTML=`<div class="ov"><div class="md"><h2 style="margin-top:0">${id?'تعديل منتج':'منتج جديد'}</h2><label>معرف المنتج (ID) — يُنشأ تلقائيا</label><input value="${esc(p.code||'سيُنشأ تلقائيا عند الحفظ')}" readonly dir="ltr" style="text-align:right;opacity:.75"><label>الاسم</label><input id="fn" value="${esc(p.name)}"><label>القسم</label><select id="fc">${D.cats.map(c=>`<option${c===p.cat?' selected':''}>${esc(c)}</option>`).join('')}</select><label>السعر الأساسي</label><input id="fp" type="number" min="0" value="${esc(p.price)}"><label>السعر قبل التخفيض (اختياري، يظهر مشطوبا ويضيف المنتج لقسم تخفيضات)</label><input id="fo" type="number" min="0" value="${esc(p.old||'')}"><label>الوصف</label><textarea id="fd" rows="2">${esc(p.desc)}</textarea><label>المقاسات المتوفرة (اضغط للاختيار)</label><div class="opts" id="fsz"></div><div style="display:flex;gap:6px;margin-bottom:10px"><input id="ns" placeholder="مقاس آخر" style="margin:0"><button type="button" onclick="newS()">إضافة</button></div><label>سعر كل مقاس (اختياري، اتركه فارغا ليأخذ السعر الأساسي)</label><div id="fsp" style="margin:4px 0 10px"></div><label>الألوان المتوفرة (اضغط للاختيار)</label><div class="opts" id="fco"></div><div style="display:flex;gap:6px;margin-bottom:10px"><input id="ncn" placeholder="لون آخر" style="margin:0"><input id="nch" type="color" value="#888888" style="width:54px;padding:2px;margin:0"><button type="button" onclick="newC()">إضافة</button></div><label>زيادة سعر اللون (تضاف فوق سعر المقاس، اتركها فارغة إذا ما فيه فرق)</label><div id="fcp" style="margin:4px 0 10px"></div><label>رابط فيديو المنتج (يوتيوب أو رابط mp4، اختياري)</label><input id="fv" dir="ltr" value="${esc(p.video||'')}"><label>صور المنتج (يمكنك اختيار أكثر من صورة، حتى 6)</label><div class="opts" id="fim"></div><input id="ff" type="file" accept="image/*" multiple><div class="bar"><button class="p" style="flex:1" id="fok">حفظ</button><button id="fx">إلغاء</button></div></div></div>`;
   document.body.appendChild(m);drawOpts();drawImgs();$('#fp').oninput=drawSP;
   $('#fx').onclick=()=>m.remove();
   $('#ff').onchange=async e=>{for(const f of [...e.target.files]){if(tImgs.length>=6){toast('الحد الأقصى 6 صور');break}tImgs.push(await shrink(f,700,'image/jpeg'))}e.target.value='';drawImgs()};
   $('#fok').onclick=()=>{const n=$('#fn').value.trim();if(!n)return toast('اكتب اسم المنتج');
+    const video=$('#fv').value.trim();if(video&&!vidOf(video))return toast('رابط الفيديو غير صحيح: الصق رابط يوتيوب أو رابط mp4');
+    const cp={};D.colors.filter(c=>tC.includes(c.n)).forEach(c=>{const v=Number(tCP[c.n]);if(v)cp[c.n]=v});
     const sp={};D.sizes.filter(s=>tS.includes(s)).forEach(s=>{const v=Number(tSP[s]);if(v>0)sp[s]=v});
-    const o={id:id||'p'+Date.now(),code:p.code||nextCode(),name:n,cat:$('#fc').value,price:Number($('#fp').value)||0,old:Number($('#fo').value)||0,desc:$('#fd').value.trim(),imgs:[...tImgs],img:tImgs[0]||'',sp:sp,sizes:D.sizes.filter(s=>tS.includes(s)),colors:D.colors.map(c=>c.n).filter(n=>tC.includes(n))};
+    const o={id:id||'p'+Date.now(),code:p.code||nextCode(),name:n,cat:$('#fc').value,price:Number($('#fp').value)||0,old:Number($('#fo').value)||0,desc:$('#fd').value.trim(),imgs:[...tImgs],img:tImgs[0]||'',sp:sp,cp:cp,video:video,sizes:D.sizes.filter(s=>tS.includes(s)),colors:D.colors.map(c=>c.n).filter(n=>tC.includes(n))};
     const i=D.products.findIndex(x=>x.id===o.id);i>=0?D.products[i]=o:D.products.push(o);mark();m.remove();render();if(!id){D.store.fbAuto?postFb(o.id):fbAd(o.id)}};
 }
 let orders=null,oerr='',loading=false,ofilt='all';
@@ -171,7 +170,7 @@ const GRP={all:['الكل',()=>true],active:['نتعامل معهم',o=>['جدي
 const blSet=()=>new Set((orders||[]).filter(o=>stOf(o)==='رفض').map(o=>waPh(o.phone)));
 const isBl=o=>blSet().has(waPh(o.phone));
 function setF(k){ofilt=k;render()}
-const OKEY='';
+const OKEY='MOSSAB000';
 const okey=()=>localStorage.getItem('okey')||OKEY;
 function ordersView(){
   if(!D.store.ordersUrl)return '<div class="card">فعّل استقبال الطلبات أولا: ألصق رابط Google Apps Script في «الإعدادات».</div>';
