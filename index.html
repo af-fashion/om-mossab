@@ -211,7 +211,7 @@ const catIcon=c=>/رجال/.test(c)?'jacket':/نساء|نسائ|بنات|حري�
 const imgsOf=p=>p.imgs&&p.imgs.length?p.imgs:(p.img?[p.img]:[]);
 const priceOf=(p,s,c)=>(Number((p.sp||{})[s])||Number(p.price)||0)+(Number((p.cp||{})[c])||0);
 const allPr=p=>(p.sizes.length?p.sizes:[null]).flatMap(s=>(p.colors.length?p.colors:[null]).map(c=>priceOf(p,s,c)));
-const vidOf=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);return m?{yt:m[1]}:/^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(u)?{src:u}:null};
+const vidOf=u=>{u=String(u||'').trim();const m=u.match(/(?:youtu\.be\/|youtube\.com\/(?:watch\?(?:.*&)?v=|shorts\/|embed\/|live\/))([\w-]{11})/);return m?{yt:m[1]}:/^https:\/\/\S+\.(mp4|webm)(\?\S*)?$/i.test(u)?{src:u}:/^videos\/[\w-]+\.(mp4|webm|mov)$/i.test(u)?{src:u}:null};
 const prs=allPr;
 const varies=p=>new Set(prs(p)).size>1;
 const minP=p=>Math.min(...prs(p));
